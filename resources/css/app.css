@@ -2,8 +2,85 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Typography */
+    --font-sans: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* FoundIt Brand Palette */
+    --color-navy-950: #102039;
+    --color-navy-900: #172B4D;
+    --color-navy-800: #1F3963;
+    --color-navy-700: #294A7F;
+    --color-navy-100: #E6ECF5;
+    --color-navy-50: #F2F5FA;
+
+    --color-teal-700: #117060;
+    --color-teal-600: #168C78;
+    --color-teal-500: #1CA68F;
+    --color-teal-100: #E2F4F0;
+    --color-teal-50: #F0FAF8;
+
+    --color-amber-600: #C88722;
+    --color-amber-500: #E6A23C;
+    --color-amber-400: #F0B65A;
+    --color-amber-100: #FDF3E1;
+    --color-amber-50: #FEF9F0;
+
+    --color-danger-700: #B93E3A;
+    --color-danger-600: #D9534F;
+    --color-danger-100: #FCEAE9;
+    --color-danger-50: #FDF4F4;
+
+    /* Surfaces & Text */
+    --color-canvas: #F5F7FA;
+    --color-surface: #FFFFFF;
+    --color-ink-900: #202B3C;
+    --color-ink-700: #3E4C63;
+    --color-ink-500: #687386;
+    --color-ink-400: #8B95A6;
+    --color-border-subtle: #E2E8F0;
+    --color-border-strong: #CBD5E1;
+}
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-ink-900);
+        font-family: var(--font-sans);
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/* Signature Admin Topbar Gradient (Navy to Teal) */
+.admin-topbar-bg {
+    background: linear-gradient(90deg, #172B4D 0%, #164454 60%, #166560 100%);
+}
+
+/* Subtle custom scrollbars for admin sidebar & tables */
+.sidebar-scroll::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.3);
 }
