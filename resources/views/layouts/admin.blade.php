@@ -1,5 +1,5 @@
 @php
-    $admin = \App\Support\FoundItMockData::currentAdmin();
+    $admin = auth()->user();
     $unreadAdminCount = count(array_filter(\App\Support\FoundItMockData::adminNotifications(), fn ($n) => ! $n['is_read']));
     $pendingClaimsCount = count(array_filter(\App\Support\FoundItMockData::claims(), fn ($c) => $c['status'] === 'PENDING'));
 
@@ -42,7 +42,7 @@
     ></div>
 
     <div class="min-h-screen flex">
-        {{-- Deep Navy Administrative Sidebar (Inspired by Uploaded Reference) --}}
+        {{-- Deep Navy Administrative Sidebar --}}
         <aside
             :class="[
                 mobileSidebar ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
@@ -72,7 +72,6 @@
                         title="{{ $link['label'] }}"
                         class="group relative flex items-center gap-3 rounded-md px-3 py-2.5 text-[13.5px] font-medium transition-colors {{ $active ? 'bg-teal-600 text-white shadow-xs' : 'text-slate-200 hover:bg-white/8 hover:text-white' }}"
                     >
-                        {{-- Signature Left Amber Accent Bar on Active Item --}}
                         @if($active)
                             <span class="absolute left-0 top-1 bottom-1 w-1 rounded-r bg-amber-400"></span>
                         @endif
@@ -106,15 +105,18 @@
                 </div>
             </nav>
 
-            {{-- Pinned Bottom Logout Button (Matches Uploaded Reference) --}}
+            {{-- Pinned Bottom Logout Form --}}
             <div class="p-3 border-t border-white/10 bg-navy-950/30">
-                <a
-                    href="{{ route('login') }}"
-                    class="flex items-center justify-center gap-2 w-full rounded-md border border-slate-500/40 bg-navy-950/40 px-3 py-2 text-xs font-semibold text-amber-400 hover:bg-navy-950/80 hover:border-amber-400/50 transition-colors"
-                >
-                    <i data-lucide="log-out" class="h-4 w-4 shrink-0"></i>
-                    <span x-show="sidebarOpen">Logout</span>
-                </a>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button
+                        type="submit"
+                        class="flex items-center justify-center gap-2 w-full rounded-md border border-slate-500/40 bg-navy-950/40 px-3 py-2 text-xs font-semibold text-amber-400 hover:bg-navy-950/80 hover:border-amber-400/50 transition-colors cursor-pointer"
+                    >
+                        <i data-lucide="log-out" class="h-4 w-4 shrink-0"></i>
+                        <span x-show="sidebarOpen">Logout</span>
+                    </button>
+                </form>
             </div>
         </aside>
 
@@ -127,7 +129,6 @@
             <header class="sticky top-0 z-30 h-14 admin-topbar-bg text-white shadow-sm">
                 <div class="h-full px-4 sm:px-6 flex items-center justify-between gap-4">
                     <div class="flex items-center gap-3">
-                        {{-- Mobile Hamburger --}}
                         <button
                             type="button"
                             @click="mobileSidebar = !mobileSidebar"
@@ -137,7 +138,6 @@
                             <i data-lucide="menu" class="h-5 w-5"></i>
                         </button>
 
-                        {{-- Desktop Collapse Toggle --}}
                         <button
                             type="button"
                             @click="sidebarOpen = !sidebarOpen"
@@ -164,15 +164,17 @@
                             @endif
                         </a>
 
-                        <a href="{{ route('admin.profile') }}" class="flex items-center gap-2.5 rounded-md px-2 py-1 hover:bg-white/10 transition-colors">
-                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-navy-950 text-xs font-bold ring-2 ring-white/25">
-                                {{ $admin['initials'] }}
-                            </span>
-                            <span class="hidden sm:block text-left leading-tight">
-                                <span class="block text-xs font-semibold text-white">{{ $admin['display_name'] }}</span>
-                                <span class="block text-[10px] text-slate-300">{{ $admin['role'] }} Admin</span>
-                            </span>
-                        </a>
+                        @if($admin)
+                            <a href="{{ route('admin.profile') }}" class="flex items-center gap-2.5 rounded-md px-2 py-1 hover:bg-white/10 transition-colors">
+                                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500 text-navy-950 text-xs font-bold ring-2 ring-white/25">
+                                    {{ $admin->initials() }}
+                                </span>
+                                <span class="hidden sm:block text-left leading-tight">
+                                    <span class="block text-xs font-semibold text-white">{{ $admin->name }}</span>
+                                    <span class="block text-[10px] text-slate-300">{{ $admin->role?->label() ?? 'Admin' }}</span>
+                                </span>
+                            </a>
+                        @endif
 
                         <button
                             type="button"
@@ -183,20 +185,34 @@
                             <i data-lucide="maximize-2" class="h-4 w-4"></i>
                         </button>
 
-                        <a
-                            href="{{ route('login') }}"
-                            class="inline-flex h-9 w-9 items-center justify-center rounded-md text-amber-400 hover:bg-white/10 transition-colors"
-                            title="Sign out"
-                        >
-                            <i data-lucide="log-out" class="h-4.5 w-4.5"></i>
-                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button
+                                type="submit"
+                                class="inline-flex h-9 w-9 items-center justify-center rounded-md text-amber-400 hover:bg-white/10 transition-colors cursor-pointer"
+                                title="Sign out"
+                            >
+                                <i data-lucide="log-out" class="h-4.5 w-4.5"></i>
+                            </button>
+                        </form>
                     </div>
                 </div>
             </header>
 
             {{-- Page Content Area --}}
             <main class="flex-1 px-4 sm:px-6 lg:px-8 py-6">
-                {{-- Standard Page Header + Breadcrumb Bar (Matches Uploaded Reference) --}}
+                @if(session('status'))
+                    <div class="mb-5">
+                        <x-ui.alert type="success">{{ session('status') }}</x-ui.alert>
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="mb-5">
+                        <x-ui.alert type="danger">{{ $errors->first() }}</x-ui.alert>
+                    </div>
+                @endif
+
                 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div>
                         <h1 class="text-2xl font-semibold tracking-tight text-ink-900">@yield('page-title', 'Dashboard')</h1>
@@ -224,4 +240,3 @@
     <x-ui.confirm-dialog />
 </body>
 </html>
-

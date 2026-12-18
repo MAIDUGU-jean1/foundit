@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use App\Support\FoundItMockData;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,46 +29,31 @@ class FrontendController extends Controller
         ]);
     }
 
-    // --- Auth Pages ---
-    public function login(): View
-    {
-        return view('pages.auth.login');
-    }
-
-    public function register(): View
-    {
-        return view('pages.auth.register');
-    }
-
-    public function forgotPassword(): View
-    {
-        return view('pages.auth.forgot-password');
-    }
-
-    public function resetPassword(): View
-    {
-        return view('pages.auth.reset-password');
-    }
-
-    public function verifyEmail(): View
-    {
-        return view('pages.auth.verify-email');
-    }
-
     // --- User Portal Pages ---
-    public function userDashboard(): View
+    public function userDashboard(Request $request): View
     {
-        $user = FoundItMockData::currentUser();
+        /** @var User $authUser */
+        $authUser = $request->user();
+        $mockUser = FoundItMockData::currentUser();
         $items = FoundItMockData::items();
         $claims = FoundItMockData::claims();
         $notifications = FoundItMockData::userNotifications();
 
-        $myLost = array_values(array_filter($items, fn ($i) => $i['reporter_id'] === $user['id'] && $i['type'] === 'LOST'));
-        $myFound = array_values(array_filter($items, fn ($i) => $i['reporter_id'] === $user['id'] && $i['type'] === 'FOUND'));
-        $myClaims = array_values(array_filter($claims, fn ($c) => $c['claimant_id'] === $user['id']));
+        $myLost = array_values(array_filter($items, fn ($i) => $i['reporter_id'] === $mockUser['id'] && $i['type'] === 'LOST'));
+        $myFound = array_values(array_filter($items, fn ($i) => $i['reporter_id'] === $mockUser['id'] && $i['type'] === 'FOUND'));
+        $myClaims = array_values(array_filter($claims, fn ($c) => $c['claimant_id'] === $mockUser['id']));
 
         return view('pages.user.dashboard', [
-            'user' => $user,
+            'user' => [
+                'id' => $authUser->id,
+                'full_name' => $authUser->name,
+                'email' => $authUser->email,
+                'phone' => $authUser->phone ?? 'Not set',
+                'department' => $authUser->department ?? 'Campus Member',
+                'student_id' => $authUser->student_id ?? 'ID #'.$authUser->id,
+                'initials' => $authUser->initials(),
+                'created_at' => $authUser->created_at?->format('Y-m-d') ?? now()->format('Y-m-d'),
+            ],
             'myLostCount' => count($myLost),
             'myFoundCount' => count($myFound),
             'pendingClaimsCount' => count(array_filter($myClaims, fn ($c) => in_array($c['status'], ['PENDING', 'APPROVED']) && ! $c['recovery_recorded'])),
@@ -120,8 +106,8 @@ class FrontendController extends Controller
 
     public function userClaims(): View
     {
-        $user = FoundItMockData::currentUser();
-        $myClaims = array_values(array_filter(FoundItMockData::claims(), fn ($c) => $c['claimant_id'] === $user['id']));
+        $mockUser = FoundItMockData::currentUser();
+        $myClaims = array_values(array_filter(FoundItMockData::claims(), fn ($c) => $c['claimant_id'] === $mockUser['id']));
         $foundItems = array_values(array_filter(FoundItMockData::items(), fn ($i) => $i['type'] === 'FOUND' && $i['status'] === 'OPEN'));
 
         return view('pages.user.claims', [
@@ -132,8 +118,8 @@ class FrontendController extends Controller
 
     public function myReports(): View
     {
-        $user = FoundItMockData::currentUser();
-        $myItems = array_values(array_filter(FoundItMockData::items(), fn ($i) => $i['reporter_id'] === $user['id']));
+        $mockUser = FoundItMockData::currentUser();
+        $myItems = array_values(array_filter(FoundItMockData::items(), fn ($i) => $i['reporter_id'] === $mockUser['id']));
 
         return view('pages.user.my-reports', [
             'reports' => $myItems,
@@ -149,10 +135,13 @@ class FrontendController extends Controller
         ]);
     }
 
-    public function userProfile(): View
+    public function userProfile(Request $request): View
     {
+        /** @var User $authUser */
+        $authUser = $request->user();
+
         return view('pages.user.profile', [
-            'user' => FoundItMockData::currentUser(),
+            'user' => $authUser,
         ]);
     }
 
@@ -161,17 +150,16 @@ class FrontendController extends Controller
     {
         $items = FoundItMockData::items();
         $claims = FoundItMockData::claims();
-        $users = FoundItMockData::users();
         $recoveries = FoundItMockData::recoveries();
 
         return view('pages.admin.dashboard', [
             'stats' => [
-                'users' => count($users) + 107, // Realistic campus scale preview
-                'lost' => count(array_filter($items, fn ($i) => $i['type'] === 'LOST')) + 41,
-                'found' => count(array_filter($items, fn ($i) => $i['type'] === 'FOUND')) + 34,
-                'pending_claims' => count(array_filter($claims, fn ($c) => $c['status'] === 'PENDING')) + 8,
-                'approved_claims' => count(array_filter($claims, fn ($c) => $c['status'] === 'APPROVED')) + 12,
-                'recoveries' => count($recoveries) + 29,
+                'users' => User::count(),
+                'lost' => count(array_filter($items, fn ($i) => $i['type'] === 'LOST')),
+                'found' => count(array_filter($items, fn ($i) => $i['type'] === 'FOUND')),
+                'pending_claims' => count(array_filter($claims, fn ($c) => $c['status'] === 'PENDING')),
+                'approved_claims' => count(array_filter($claims, fn ($c) => $c['status'] === 'APPROVED')),
+                'recoveries' => count($recoveries),
             ],
             'recentReports' => array_slice($items, 0, 5),
             'recentClaims' => array_slice($claims, 0, 4),
@@ -195,24 +183,22 @@ class FrontendController extends Controller
         ]);
     }
 
-    public function adminRecoveries(): View
+    public function adminRecoveries(Request $request): View
     {
         $awaitingHandover = array_values(array_filter(
             FoundItMockData::claims(),
             fn ($c) => $c['status'] === 'APPROVED' && ! $c['recovery_recorded']
         ));
 
+        /** @var User $admin */
+        $admin = $request->user();
+
         return view('pages.admin.recoveries', [
             'awaitingHandover' => $awaitingHandover,
             'recoveries' => FoundItMockData::recoveries(),
-            'admin' => FoundItMockData::currentAdmin(),
-        ]);
-    }
-
-    public function adminUsers(): View
-    {
-        return view('pages.admin.users', [
-            'users' => FoundItMockData::users(),
+            'admin' => [
+                'full_name' => $admin->name,
+            ],
         ]);
     }
 
@@ -237,10 +223,13 @@ class FrontendController extends Controller
         ]);
     }
 
-    public function adminProfile(): View
+    public function adminProfile(Request $request): View
     {
+        /** @var User $admin */
+        $admin = $request->user();
+
         return view('pages.admin.profile', [
-            'admin' => FoundItMockData::currentAdmin(),
+            'admin' => $admin,
         ]);
     }
 }

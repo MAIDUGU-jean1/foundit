@@ -3,18 +3,7 @@
 @section('title', 'Forgot Password — FoundIt')
 
 @section('content')
-    <div
-        x-data="{
-            email: '',
-            sent: false,
-            submit() {
-                if (!this.email) return;
-                this.sent = true;
-                $store.toast.show('If an account exists for that email, a password reset link has been sent.', 'info', 'Reset Link Requested');
-            }
-        }"
-        class="bg-white rounded-md border border-border-subtle p-6 sm:p-8 shadow-xs"
-    >
+    <div class="bg-white rounded-md border border-border-subtle p-6 sm:p-8 shadow-xs">
         <div class="flex h-10 w-10 items-center justify-center rounded-md bg-navy-50 text-navy-900 mb-4">
             <i data-lucide="key-round" class="h-5 w-5"></i>
         </div>
@@ -24,22 +13,29 @@
             Enter the email address associated with your FoundIt account and we will send you a password reset link.
         </p>
 
-        <template x-if="sent">
+        @if(session('status'))
             <div class="mt-5">
-                <x-ui.alert type="success" title="Check your inbox">
-                    A password reset link has been dispatched to <strong x-text="email"></strong>. You can also preview the
-                    <a href="{{ route('password.reset') }}" class="underline font-semibold">Reset Password screen</a>.
+                <x-ui.alert type="success" title="Reset Link Requested">
+                    {{ session('status') }}
                 </x-ui.alert>
             </div>
-        </template>
+        @endif
 
-        <form @submit.prevent="submit" class="mt-5 space-y-4">
+        @if($errors->any())
+            <div class="mt-4">
+                <x-ui.alert type="danger">{{ $errors->first() }}</x-ui.alert>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('password.email') }}" class="mt-5 space-y-4">
+            @csrf
             <div>
                 <label for="fp_email" class="block text-sm font-medium text-ink-900 mb-1">Email Address</label>
                 <input
                     id="fp_email"
+                    name="email"
                     type="email"
-                    x-model="email"
+                    value="{{ old('email') }}"
                     required
                     placeholder="name@university.edu"
                     class="w-full rounded-md border border-border-strong px-3.5 py-2 text-sm text-ink-900 focus:border-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-900/15"
@@ -59,4 +55,3 @@
         </div>
     </div>
 @endsection
-
